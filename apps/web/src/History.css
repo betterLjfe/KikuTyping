@@ -1,0 +1,13 @@
+.history article { padding: 18px clamp(13px, 3vw, 24px); }
+.history article header, .history time { display:flex; align-items:center; gap:7px; }
+.history article header { justify-content:space-between; }
+.history h2 { font-size:18px; font-weight:650; }
+.history [data-done] { flex:none; padding:4px 10px; border-radius:16px; font-size:12px; color:#885c21; background:#fff4dc; }
+.history [data-done=true] { color:#286346; background:#e8f6ed; }
+.history time, .history dt { color:#637369; font-size:13px; }
+.history dl { display:grid; grid-template-columns:repeat(4,1fr); margin:17px 0 10px; }
+.history dd { font-size:18px; font-weight:600; }
+.history progress { display:block; width:100%; height:6px; border:0; border-radius:6px; overflow:hidden; background:#edf2ee; accent-color:#618e70; }
+.history progress::-webkit-progress-bar { background:#edf2ee; }
+.history progress::-webkit-progress-value { background:#618e70; }
+@media(max-width:400px){ .history dl {grid-template-columns:1fr .8fr .7fr 1.1fr;} .history dt {font-size:12px;} }

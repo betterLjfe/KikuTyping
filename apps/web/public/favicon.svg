@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="菊">
+  <title>菊</title>
+  <rect width="64" height="64" rx="16" fill="#e4f3e9"/>
+  <g fill="none" stroke="#286348" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 14H55M22 9V19M42 9V19"/>
+    <path d="M19 22Q16 29 9 34M18 25H53Q53 43 51 51Q50 56 42 54"/>
+    <path d="M30 30V54M16 40H44M20 31L23 35M40 31L37 35M29 40Q24 47 15 51M31 40L43 49"/>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+practice.db
+practice.db-shm
+practice.db-wal

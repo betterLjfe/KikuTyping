@@ -1,0 +1,11 @@
+**
+!apps/
+!apps/server/
+!apps/server/*.py
+!apps/server/panel.*
+!apps/server/requirements.txt
+!apps/server/migrations/
+!apps/server/migrations/*.sql
+!apps/web/
+!apps/web/dist/
+!apps/web/dist/**

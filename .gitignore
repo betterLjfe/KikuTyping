@@ -1,0 +1,26 @@
+# Dependencies and generated files
+node_modules/
+.venv/
+.deps/
+.format/
+.test/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+dist/
+build/
+/release/
+*.log
+*.zip
+
+# Local state
+.env
+.env.*
+!.env.example
+/data/
+*.db*
+*.sqlite*
+*.apkg
+/apps/kikusync/local-data/

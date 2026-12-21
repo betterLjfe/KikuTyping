@@ -1,0 +1,31 @@
+.admin .topbar button,.admin h2,.admin-controls,.admin-controls button { display:flex; align-items:center; gap:9px; }
+.admin .topbar button { color:#54695f; font-weight:550; }
+.catalog.admin nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:28px; }
+.catalog.admin nav a,.admin section { border:1px solid #dce8e0; border-radius:17px; background:white; box-shadow:0 3px 9px #23473305; }
+.catalog.admin nav a { display:grid; grid-template-columns:1fr auto; align-items:center; gap:16px; padding:17px; transition:background .15s,border-color .15s; }
+.catalog.admin nav a:hover { background:#f0f7f2; border-color:#a1bfac; text-decoration:none; }
+.catalog.admin nav svg:first-child { padding:9px; width:40px; height:40px; border-radius:12px; background:#e4f3e9; color:#346747; }
+.catalog.admin nav a:nth-child(2) svg:first-child { color:#436790; background:#eaf2fb; }
+.catalog.admin nav a:nth-child(3) svg:first-child { color:#98642f; background:#fff3df; }
+.catalog.admin nav a:nth-child(4) svg:first-child { color:#6e5b91; background:#f1edfa; }
+.catalog.admin nav svg + svg { color:#71877b; }
+.catalog.admin nav span { grid-column:1/-1; font-size:15px; font-weight:650; color:#283f33; }
+.admin section { padding:clamp(17px,4vw,28px); margin-bottom:16px; }
+.admin h2 { font-size:19px; font-weight:650; }
+.admin h2 svg { color:#4a795f; }
+.admin p,.admin small { display:block; margin-top:8px; color:#596d62; }
+.admin small { font-size:13px; margin-top:14px; }
+.admin-controls { margin-top:20px; flex-wrap:wrap; }
+.admin-controls > * { height:44px; border:1px solid #cddfd4; border-radius:10px; padding:0 15px; }
+.admin-controls input,.admin-controls select { flex:1 1 220px; min-width:0; max-width:100%; background:#fafcfb; }
+.admin-controls button { justify-content:center; font-weight:600; color:#365e48; background:#f2f8f4; }
+.admin-controls .admin-primary { background:#37684c; color:white; border-color:#37684c; }
+.admin-controls .admin-disable { color:#944839; background:white; border-color:transparent; }
+.admin-controls button:hover { filter:brightness(.95); }
+.admin [role=status]:not(:empty) { margin-top:14px; color:#365e48; }
+@media(max-width:660px) {
+  .catalog.admin nav { grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+  .catalog.admin nav a { padding:14px; gap:10px; }
+  .admin-controls input,.admin-controls select { flex-basis:100%; font-size:16px; }
+  .admin-controls button { flex:1; padding:0 7px; }
+}

@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+:root {
+  font-family: 'Segoe UI', 'Yu Gothic UI', Meiryo, sans-serif;
+  --sans: 'Segoe UI', system-ui, sans-serif;
+  --japanese: 'Yu Gothic UI', Meiryo, sans-serif;
+  color: #333638;
+  background: #fff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #8eae98;
+  outline-offset: 3px;
+}
+
+#root {
+  min-height: 100vh;
+}

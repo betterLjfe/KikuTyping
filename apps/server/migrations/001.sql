@@ -1,0 +1,15 @@
+CREATE TABLE decks(id INTEGER PRIMARY KEY,name TEXT NOT NULL);
+CREATE TABLE models(id INTEGER PRIMARY KEY,name TEXT NOT NULL);
+CREATE TABLE notes(id INTEGER PRIMARY KEY,guid TEXT,mid INTEGER,fields TEXT,tags TEXT,modified INTEGER,digest TEXT,synced INTEGER);
+CREATE TABLE cards(id INTEGER PRIMARY KEY,nid INTEGER,did INTEGER,ord INTEGER,missing INTEGER DEFAULT 0);
+CREATE INDEX by_deck ON cards(did,missing,nid);
+CREATE INDEX by_note ON cards(nid);
+CREATE VIEW archived AS SELECT id FROM notes WHERE NOT EXISTS(SELECT 1 FROM cards WHERE nid=notes.id AND missing=0);
+CREATE TABLE media(name TEXT PRIMARY KEY,digest TEXT);
+CREATE TABLE refs(nid INTEGER,name TEXT,PRIMARY KEY(nid,name));
+CREATE TABLE sync_history(at INTEGER,report TEXT);
+CREATE TABLE snapshots(sid TEXT PRIMARY KEY,body TEXT,revision INTEGER DEFAULT 0);
+CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT);
+CREATE TABLE logins(hash TEXT PRIMARY KEY,expires INTEGER);
+CREATE VIEW learned AS SELECT note_id,count(*) attempts,sum(is_correct) correct,max(answered_at) last_seen FROM practice_answers GROUP BY note_id;
+PRAGMA user_version=1;
