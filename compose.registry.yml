@@ -1,0 +1,3 @@
+services:
+  kikutyping:
+    image: ${KIKU_IMAGE:-ghcr.io/betterljfe/kikutyping:main}
