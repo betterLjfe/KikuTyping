@@ -120,7 +120,7 @@ def install(app):
             return JSONResponse({}, 429)
         if req.method == "POST":
             size = req.headers.get("content-length", "")
-            limit = {"sync": 96 << 20}.get(group, 256 << 10)
+            limit = 2 << 20 if path == "/api/dictation" else {"sync": 96 << 20}.get(group, 256 << 10)
             if not re.fullmatch("[0-9]{1,10}", size) or int(size) > limit:
                 return JSONResponse({}, 413)
             if not sync and req.headers.get("x-kiku") != "1":
@@ -153,6 +153,14 @@ def install(app):
             "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
         )
         return response
+
+    @app.post("/api/dictation")
+    async def dictation(req: Request):
+        from dictation import transcribe
+        audio = await req.body()
+        if not audio or len(audio) > 2 << 20:
+            raise HTTPException(413)
+        return await run_in_threadpool(transcribe, audio)
 
     @app.get("/api/learned")
     def learned(offset: int = 0):

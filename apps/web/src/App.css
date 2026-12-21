@@ -908,3 +908,16 @@ kbd {
   .session-options { grid-template-columns: minmax(0, 1fr); max-width: 310px; gap: 12px; }
   .selection-field select { font-size: 16px; }
 }
+
+.dictation {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 8px; margin-top: 12px; color: #53695a; font-size: 13px;
+}
+.dictation button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  padding: 0 14px; border-radius: 24px; background: #eaf4ed;
+  color: #215836; font-weight: 600; cursor: pointer;
+}
+.dictation button:disabled { opacity: .6; cursor: default; }
+.dictation .mic-stop { background: #ffe9e6; color: #9b3426; }
+.dictation div { width: 100%; font-size: 20px; text-align: center; overflow-wrap: anywhere; }

@@ -4,6 +4,7 @@ WORKDIR /app
 COPY apps/server/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY apps/server/*.py apps/server/panel.* ./
+RUN python dictation.py
 COPY apps/server/migrations/ migrations/
 COPY apps/web/dist/ dist/
 ENV PYTHONDONTWRITEBYTECODE=1 KIKU_DATA=/data

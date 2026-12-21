@@ -1,3 +1,4 @@
+import { Dictation } from './Dictation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CornerDownLeft, AudioLines, Check, ChevronDown, RotateCcw, Volume2 } from 'lucide-react'
 import './App.css'
@@ -239,11 +240,17 @@ function App() {
   const [error, setError] = useState('')
   const [audioNotice, setAudioNotice] = useState('')
   const [isComposing, setIsComposing] = useState(false)
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [dictating, setDictating] = useState(false)
+  const changeMic = useCallback((busy: boolean) => {
+    if (busy) audioRef.current?.pause()
+    setDictating(busy)
+  }, [])
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const replay = useRef<() => void>(() => {})
   const [clip, setClip] = useState(1)
-  const audioRef = useRef<HTMLAudioElement>(null)
+
 
   function savePreferences(rate:number, matching:'hiragana'|'kanji') {
     setMode(matching)
@@ -546,7 +553,7 @@ function App() {
           <section className="welcome-panel">
             <span className="eyebrow">LISTEN · TYPE · LEARN</span>
             <h1>Find your rhythm<br />in Japanese.</h1>
-            <p>{test ? 'Làm đủ các câu để xem điểm và đáp án. Mỗi câu chỉ nộp một lần.' : 'Nghe, gõ và thử lại từng câu. Chọn số để chuyển câu bất cứ lúc nào.'}</p>
+            <p>{test ? 'Làm đủ các câu để xem điểm và đáp án. Mỗi câu chỉ nộp một lần.' : 'Nghe, gõ hoặc nói rồi thử lại từng câu. Chọn số để chuyển câu bất cứ lúc nào.'}</p>
             <fieldset className="session-options" disabled={starting}>
               <label>
                 <span>Chọn câu</span>
@@ -616,10 +623,10 @@ function App() {
                 <img className="video-frame" key={activeCard.note_id} alt="Cảnh trong video"
                   src={activeCard.image_url} onError={event => { event.currentTarget.hidden = true }} />
               ) : <div className="sound-orb"><AudioLines size={26} /></div>}
-              <p>Câu {sessionIndex + 1} · {mode === 'sentence' ? 'Nghe và gõ lại câu thoại' : mode}</p>
+              <p>Câu {sessionIndex + 1} · {mode === 'sentence' ? 'Nghe rồi gõ hoặc nói lại câu thoại' : mode}</p>
               <audio ref={audioRef} preload="auto" />
               <div className="audio-controls">
-                <button type="button" className="replay-button" onClick={playAudio} disabled={!activeCard.audio_url}>
+                <button type="button" className="replay-button" onClick={playAudio} disabled={dictating || !activeCard.audio_url}>
                   <Volume2 size={18} /> Replay{(activeCard.audio_urls?.length ?? 0) > 1 && ` ${clip}/${activeCard.audio_urls?.length}`}
                 </button>
                 <label className="speed-select">
@@ -661,10 +668,10 @@ function App() {
                   spellCheck={false}
                   lang="ja"
                   aria-label="Japanese answer"
-                  placeholder="Type in Japanese…"
+                  placeholder="Gõ hoặc nói tiếng Nhật…"
                   value={answer}
                   onChange={(event) => setAnswer(event.target.value)}
-                  onKeyDown={handleEnter}
+                  readOnly={dictating} onKeyDown={dictating ? undefined : handleEnter}
                   onCompositionStart={() => setIsComposing(true)}
                   onCompositionEnd={() => setIsComposing(false)}
                   disabled={submitting}
@@ -673,10 +680,24 @@ function App() {
             )}
             {!submittedAnswer ? (
               <>
+                <Dictation key={sessionIndex} disabled={submitting || isComposing} onBusy={changeMic}
+                  onText={text => {
+                    const field = inputRef.current
+                    if (!field) return
+                    const start = field.selectionStart
+                    const end = field.selectionEnd
+                    setAnswer(answer.slice(0, start) + text + answer.slice(end))
+                    requestAnimationFrame(() => {
+                      if (field.isConnected && inputRef.current === field) {
+                        field.focus()
+                        field.setSelectionRange(start + text.length, start + text.length)
+                      }
+                    })
+                  }} />
                 <p id="typing-shortcuts" aria-label="Xuống dòng bằng Shift hoặc Alt cộng Enter">
                   <CornerDownLeft size={15} aria-hidden="true" /> Shift / Alt + Enter
                 </p>
-                <button type="button" className="submit-hint" disabled={submitting} onClick={() => void submitAnswer()}>
+                <button type="button" className="submit-hint" disabled={submitting || dictating} onClick={() => void submitAnswer()}>
                   <Check size={17} aria-hidden="true" />
                   {submitting ? 'Đang lưu…' : test ? 'Nộp câu này' : 'Kiểm tra'}
                   <kbd>Enter</kbd>
