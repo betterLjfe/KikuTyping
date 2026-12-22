@@ -903,6 +903,7 @@ kbd {
 .session-limits button { flex: 1; height: 100%; cursor: pointer; border-radius: 7px; }
 .session-limits button:hover { background: #e6efe9; }
 .session-limits button[aria-pressed=true] { color: white; background: #557a63; }
+.answer-options { grid-column: 1 / -1; }
 .session-options + .primary-button { margin-top: 24px; }
 @media (max-width: 500px) {
   .session-options { grid-template-columns: minmax(0, 1fr); max-width: 310px; gap: 12px; }
@@ -921,3 +922,12 @@ kbd {
 .dictation button:disabled { opacity: .6; cursor: default; }
 .dictation .mic-stop { background: #ffe9e6; color: #9b3426; }
 .dictation div { width: 100%; font-size: 20px; text-align: center; overflow-wrap: anywhere; }
+.tiles { width:min(100%,680px); margin:16px auto; }
+.tiles div { display:flex; flex-wrap:wrap; gap:7px; justify-content:center; padding:12px; }
+.tiles div:first-child { background:#f1f8f4; border:1px dashed #92b8a4; border-radius:15px; min-height:74px; align-items:center; }
+.tiles footer { display:flex; justify-content:space-between; padding:9px; }
+.tiles footer,.tiles small { font:14px var(--sans); color:#547362; }
+.tiles button { color:#165f40; cursor:pointer; }
+.tiles div button { font:500 19px/1.4 var(--japanese); background:white; border:1px solid #bddacc; box-shadow:0 2px #dceae2; border-radius:10px; padding:8px 12px; overflow-wrap:anywhere; }
+.tiles div:first-child button,.tiles div button:hover:enabled { background:#196749; color:white; }
+.tiles button:disabled { opacity:.28; cursor:default; }

@@ -31,6 +31,7 @@ class Vocabulary(BaseModel):
 class VideoDisplay(BaseModel):
     lines: list[list[Segment]]
     words: list[Vocabulary]
+    terms: list[str] = []
 
 
 COLORS = {
@@ -120,4 +121,9 @@ def video_display(note, clean_field):
             if part.status == "new" and part.text.strip():
                 word = part.text.strip()
                 words.setdefault(word, Vocabulary(word=word))
-    return VideoDisplay(lines=lines, words=list(words.values()))
+    terms = dict.fromkeys(words)
+    for entry in re.split(r"<br\s*/?>|\r?\n|</div>", fields.get("Word", {}).get("value", ""), flags=re.I):
+        term = clean_field(entry).split("【")[0].strip()
+        if term:
+            terms[term] = None
+    return VideoDisplay(lines=lines, words=list(words.values()), terms=list(terms))

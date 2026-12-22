@@ -146,6 +146,30 @@ class PracticeApiTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.client.post("/login", json={"password":password})
 
+    def test_vocabulary_csv(self):
+        import csv
+        import io
+        with storage.connect() as db:
+            storage.save(db, dict(id=99, mid=2, model="VideoBasic", mod=1, tags=[],
+                fields={"Sentence": "<span data-status='remembered'>猫</span>と<span data-status='new'>犬</span>"
+                                    "と<span data-status='learning'>鳥</span>",
+                        "Source": "<a href='/2026/03/09'>ニュース</a>",
+                        "UnknownWords": "<strong>犬</strong><div>dog</div>"},
+                cards=[[99, 2, "News", 0]]))
+        url = "/api/vocabulary.csv?deck=News"
+        def rows(params):
+            response = self.client.get(url + params)
+            return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))[1:]
+        self.assertEqual(len(rows("")), 3)
+        selected = self.client.get(url + "&status=new&status=learning&fields=word&fields=status")
+        header, *items = csv.reader(io.StringIO(selected.content.decode("utf-8-sig")))
+        self.assertEqual(header, ["Từ", "Trạng thái"])
+        self.assertCountEqual(items, [["犬", "Chưa biết"], ["鳥", "Đang học"]])
+        self.assertEqual(self.client.get(url + "&fields=invalid").status_code, 422)
+        self.assertEqual(rows("&period=2026-03&status=new")[0][:4], ["犬", "Chưa biết", "dog", "2026-03-09"])
+        self.assertEqual(rows("&period=2026-03-09&status=remembered")[0][0], "猫")
+        self.assertEqual(self.client.get(url + "&period=2026-03-10").status_code, 204)
+
     def test_practice_selection_and_limit(self):
         def start(selection, limit=5):
             return self.client.post("/api/sessions", json={
