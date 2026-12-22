@@ -60,12 +60,24 @@ with tempfile.TemporaryDirectory() as data:
             page.wait_for_url(base + "/learning")
             page.locator(".selection-field select").select_option("unseen")
             page.get_by_role("button", name="5", exact=True).click()
+            expect(page.get_by_text("Gõ / Nói", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.get_by_text("Ghép thẻ", exact=True).click()
             with page.expect_request("**/api/sessions") as req:
                 page.locator(".primary-button").click()
             assert req.value.post_data_json["limit"] == 5
             assert req.value.post_data_json["selection"] == "unseen"
             field = page.locator("textarea")
-            field.wait_for()
+            expect(page.locator(".tiles")).to_be_visible()
+            expect(field).to_have_count(0)
+            bank = page.locator('.tiles [aria-label="Thẻ từ"] button')
+            chosen = page.locator('.tiles [aria-label="Câu đã ghép"] button')
+            bank.first.click()
+            expect(bank.first).to_be_disabled()
+            expect(chosen).to_have_count(1)
+            chosen.first.click()
+            expect(bank.first).to_be_enabled()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_text("Gõ / Nói", exact=True).click()
             for shortcut in ("Shift+Enter", "Alt+Enter"):
                 field.fill("あ")
                 field.press(shortcut)
@@ -128,6 +140,10 @@ with tempfile.TemporaryDirectory() as data:
             expect(reader.locator(".q-sentence [data-status=learning]").first).to_be_visible()
             reader.locator(".q-expand").click()
             expect(reader.locator(".q-preview img")).to_be_visible()
+            assert reader.locator(".q-dialog").evaluate("el => el.scrollWidth <= el.clientWidth")
+            reader.get_by_label("Tốc độ nghe").select_option("0.75")
+            reader.get_by_text("↺ Nghe lại").click()
+            assert reader.locator(".q-player audio").evaluate("el => el.playbackRate") == 0.75
             reader.get_by_role("button",name="Đóng").click()
             reader.get_by_role("button",name="Danh sách").click()
             reader.locator(".q-list .q-expand").click()
@@ -139,6 +155,14 @@ with tempfile.TemporaryDirectory() as data:
             assert reader.locator(".q-action").count() == 0
             assert reader.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.goto(base+"/questions")
+            expect(page.get_by_text("Tải CSV", exact=True)).to_be_visible()
+            page.route("**/api/vocabulary.csv?*", lambda route: route.fulfill(status=404))
+            page.get_by_text("Tải CSV", exact=True).click()
+            expect(page.locator(".q-export [role=alert]")).to_contain_text("404")
+            page.unroute("**/api/vocabulary.csv?*")
+            with page.expect_download() as csv_download:
+                page.get_by_text("Tải CSV", exact=True).click()
+            assert csv_download.value.suggested_filename == "kiku-all.csv"
             page.on("dialog",lambda dialog: dialog.accept())
             page.locator(".q-action").click()
             page.locator(".q-empty").wait_for()

@@ -27,6 +27,7 @@ type Card = {
 }
 
 type VideoDisplay = {
+  terms?: string[]
   lines: { text: string; status: string; reading: string }[][]
   words: { word: string; definition: string }[]
 }
@@ -198,7 +199,41 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+function shuffledWords(card: Card) {
+  const segmenter = Intl.Segmenter && new Intl.Segmenter('ja', { granularity: 'word' })
+  const split = (text: string) => segmenter
+    ? Array.from(segmenter.segment(text), part => sentenceText(part.segment)).filter(Boolean)
+    : Array.from(sentenceText(text))
+  const marked = card.display?.lines.flat().filter(part => part.status).map(part => part.text) ?? []
+  const terms = [...new Set([...(card.display?.terms ?? []), ...marked].map(sentenceText).filter(Boolean))]
+    .sort((a, b) => b.length - a.length)
+  const target = sentenceText(card.expression)
+  let words: string[] = []
+  let start = 0
+  for (let i = 0; i < target.length;) {
+    const term = terms.find(word => target.startsWith(word, i))
+    if (!term) {
+      i++
+      continue
+    }
+    words.push(...split(target.slice(start, i)), term)
+    i += term.length
+    start = i
+  }
+  words.push(...split(target.slice(start)))
+  if (words.length < 2) words = split(card.expression)
+  if (words.length < 2) words = Array.from(target)
+  for (let i = words.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[words[i], words[j]] = [words[j], words[i]]
+  }
+  if (words.length > 1 && words.join('') === target) words.push(words.shift()!)
+  return words
+}
+
 function App() {
+  const [assemble, setAssemble] = useState(false)
+  const [boards, setBoards] = useState<Record<string, { words: string[], picks: number[] }>>({})
   const [resume,setResume] = useState<PracticeSession | null>(null)
   useEffect(() => {
     request<PracticeSession | null>('/api/resume').then(setResume).catch(() => {})
@@ -214,7 +249,7 @@ function App() {
   const [drafts, setDrafts] = useState<string[]>([])
   const [retrying, setRetrying] = useState(false)
   const [revealed, setRevealed] = useState(false)
-  const answer = drafts[sessionIndex] ?? ''
+
   const setAnswer = (value: string) => {
     setDrafts(previous => {
       const next = [...previous]
@@ -275,6 +310,16 @@ function App() {
   }
   const activeCard = session?.cards[sessionIndex] ?? null
   const mode: MatchMode = activeCard && !activeCard.reading ? 'sentence' : preferredMode
+  const boardKey = session?.id + '-' + sessionIndex
+  const tiles = assemble && mode === 'sentence'
+  const board = boards[boardKey]
+  const answer = tiles ? board?.picks.map(i => board.words[i]).join('') ?? '' : drafts[sessionIndex] ?? ''
+  function pick(picks: number[]) {
+    setBoards(prev => ({ ...prev, [boardKey]: { ...board, picks } }))
+  }
+  if (tiles && activeCard && !board) {
+    setBoards({ ...boards, [boardKey]: { words: shuffledWords(activeCard), picks: [] } })
+  }
   const lastAttempt = answers[sessionIndex] ?? null
   const submittedAnswer = retrying ? null : lastAttempt
   const sessionFinished = session !== null && sessionIndex >= session.cards.length
@@ -375,6 +420,7 @@ function App() {
     if (!deckName || starting) return
     setError('')
     setDrafts([])
+    setBoards({})
     setRetrying(false)
     setRevealed(false)
     setAudioNotice('')
@@ -553,7 +599,7 @@ function App() {
           <section className="welcome-panel">
             <span className="eyebrow">LISTEN · TYPE · LEARN</span>
             <h1>Find your rhythm<br />in Japanese.</h1>
-            <p>{test ? 'Làm đủ các câu để xem điểm và đáp án. Mỗi câu chỉ nộp một lần.' : 'Nghe, gõ hoặc nói rồi thử lại từng câu. Chọn số để chuyển câu bất cứ lúc nào.'}</p>
+            <p>{test ? 'Làm đủ các câu để xem điểm và đáp án. Mỗi câu chỉ nộp một lần.' : 'Nghe và thử lại từng câu. Chọn số để chuyển câu bất cứ lúc nào.'}</p>
             <fieldset className="session-options" disabled={starting}>
               <label>
                 <span>Chọn câu</span>
@@ -572,6 +618,13 @@ function App() {
                 <div className="session-limits" role="group" aria-label="Số câu tối đa">
                   {[5, 10, 15, 20].map(size => <button type="button" key={size}
                     aria-pressed={limit === size} onClick={() => setLimit(size)}>{size}</button>)}
+                </div>
+              </div>
+              <div className="answer-options">
+                <span id="answer-style">Cách trả lời câu thoại</span>
+                <div className="session-limits" role="group" aria-labelledby="answer-style">
+                  <button type="button" aria-pressed={!assemble} onClick={() => setAssemble(false)}>Gõ / Nói</button>
+                  <button type="button" aria-pressed={assemble} onClick={() => setAssemble(true)}>Ghép thẻ</button>
                 </div>
               </div>
             </fieldset>
@@ -612,7 +665,7 @@ function App() {
             <nav className="questions" aria-label="Chọn câu">
               {session.cards.map((card, index) => {
                 const saved = answers[index]
-                const state = saved ? (blind ? 'saved' : saved.correct ? 'right' : 'miss') : drafts[index] ? 'draft' : ''
+                const state = saved ? (blind ? 'saved' : saved.correct ? 'right' : 'miss') : (drafts[index] || boards[session.id + '-' + index]?.picks.length) ? 'draft' : ''
                 return <button type="button" key={card.note_id} className={state}
                   disabled={submitting} aria-current={sessionIndex === index ? 'step' : undefined}
                   onClick={() => goTo(index)}>{index + 1}</button>
@@ -623,7 +676,7 @@ function App() {
                 <img className="video-frame" key={activeCard.note_id} alt="Cảnh trong video"
                   src={activeCard.image_url} onError={event => { event.currentTarget.hidden = true }} />
               ) : <div className="sound-orb"><AudioLines size={26} /></div>}
-              <p>Câu {sessionIndex + 1} · {mode === 'sentence' ? 'Nghe rồi gõ hoặc nói lại câu thoại' : mode}</p>
+              <p>Câu {sessionIndex + 1} · {tiles ? 'Nghe rồi ghép thẻ theo thứ tự' : mode === 'sentence' ? 'Nghe rồi gõ hoặc nói lại câu thoại' : mode}</p>
               <audio ref={audioRef} preload="auto" />
               <div className="audio-controls">
                 <button type="button" className="replay-button" onClick={playAudio} disabled={dictating || !activeCard.audio_url}>
@@ -657,7 +710,27 @@ function App() {
                 ))}
               </div>
             )}
-            {!submittedAnswer && (
+            {!submittedAnswer && mode === 'sentence' && <div className="mode-control">
+              <button className={tiles ? 'mode-button' : 'mode-button active'} disabled={dictating || submitting}
+                aria-pressed={!tiles} onClick={() => setAssemble(false)}>Gõ / Nói</button>
+              <button className={tiles ? 'mode-button active' : 'mode-button'} disabled={dictating || submitting}
+                aria-pressed={tiles} onClick={() => setAssemble(true)}>Ghép thẻ</button>
+            </div>}
+            {!submittedAnswer && tiles && board && <section className="tiles">
+              <div lang="ja" aria-label="Câu đã ghép" aria-live="polite">
+                {!board.picks.length && <small lang="vi">Chọn thẻ bên dưới để ghép câu</small>}
+                {board.picks.map((id, i) => <button key={id} disabled={submitting}
+                  onClick={() => pick(board.picks.filter((_, j) => j !== i))}>{board.words[id]}</button>)}
+              </div>
+              <footer>Chạm thẻ đã ghép để gỡ · {board.picks.length}/{board.words.length}
+                <button disabled={!board.picks.length || submitting} onClick={() => pick([])}>Gỡ hết</button>
+              </footer>
+              <div lang="ja" aria-label="Thẻ từ">
+                {board.words.map((word, id) => <button key={id} disabled={submitting || board.picks.includes(id)}
+                  onClick={() => pick([...board.picks, id])}>{word}</button>)}
+              </div>
+            </section>}
+            {!submittedAnswer && !tiles && (
               <div className="answer-box">
                 <textarea
                   rows={Math.min(7, answer.split('\n').length)}
@@ -680,7 +753,7 @@ function App() {
             )}
             {!submittedAnswer ? (
               <>
-                <Dictation key={sessionIndex} disabled={submitting || isComposing} onBusy={changeMic}
+                {!tiles && <><Dictation key={sessionIndex} disabled={submitting || isComposing} onBusy={changeMic}
                   onText={text => {
                     const field = inputRef.current
                     if (!field) return
@@ -696,11 +769,11 @@ function App() {
                   }} />
                 <p id="typing-shortcuts" aria-label="Xuống dòng bằng Shift hoặc Alt cộng Enter">
                   <CornerDownLeft size={15} aria-hidden="true" /> Shift / Alt + Enter
-                </p>
-                <button type="button" className="submit-hint" disabled={submitting || dictating} onClick={() => void submitAnswer()}>
+                </p></>}
+                <button type="button" className="submit-hint" disabled={submitting || dictating || (tiles && !answer)} onClick={() => void submitAnswer()}>
                   <Check size={17} aria-hidden="true" />
                   {submitting ? 'Đang lưu…' : test ? 'Nộp câu này' : 'Kiểm tra'}
-                  <kbd>Enter</kbd>
+                  {!tiles && <kbd>Enter</kbd>}
                 </button>
               </>
             ) : (
@@ -733,7 +806,7 @@ function App() {
                 </div>}
                 <button ref={nextButtonRef} type="button" className="next-button" onClick={advance}>
                   {allDone ? 'Xem tổng kết' : 'Câu chưa làm tiếp theo'}
-                  <kbd>Enter</kbd>
+                  {!tiles && <kbd>Enter</kbd>}
                 </button>
               </div>
             )}
