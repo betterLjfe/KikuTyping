@@ -931,3 +931,15 @@ kbd {
 .tiles div button { font:500 19px/1.4 var(--japanese); background:white; border:1px solid #bddacc; box-shadow:0 2px #dceae2; border-radius:10px; padding:8px 12px; overflow-wrap:anywhere; }
 .tiles div:first-child button,.tiles div button:hover:enabled { background:#196749; color:white; }
 .tiles button:disabled { opacity:.28; cursor:default; }
+.tiles div button:enabled { touch-action:none; user-select:none; cursor:grab; position:relative; }
+.tiles .drop-zone { outline:2px solid #56ae86; border-radius:15px; }
+.tiles .insert-before::before,.tiles .insert-after::after {
+  content:""; position:absolute; top:0; bottom:0; width:3px; background:#159566; border-radius:3px;
+}
+.tiles .insert-before::before { left:-6px; }
+.tiles .insert-after::after { right:-6px; }
+.tile-preview {
+  position:fixed; z-index:1000; pointer-events:none; transform:translate(-50%,-115%);
+  background:#196749; color:white; font:500 19px/1.4 var(--japanese); padding:8px 12px;
+  border-radius:10px; box-shadow:0 4px 12px #1234; max-width:80vw; overflow-wrap:anywhere;
+}
