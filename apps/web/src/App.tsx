@@ -1,3 +1,4 @@
+import { Tiles } from './Tiles'
 import { Dictation } from './Dictation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CornerDownLeft, AudioLines, Check, ChevronDown, RotateCcw, Volume2 } from 'lucide-react'
@@ -716,20 +717,7 @@ function App() {
               <button className={tiles ? 'mode-button active' : 'mode-button'} disabled={dictating || submitting}
                 aria-pressed={tiles} onClick={() => setAssemble(true)}>Ghép thẻ</button>
             </div>}
-            {!submittedAnswer && tiles && board && <section className="tiles">
-              <div lang="ja" aria-label="Câu đã ghép" aria-live="polite">
-                {!board.picks.length && <small lang="vi">Chọn thẻ bên dưới để ghép câu</small>}
-                {board.picks.map((id, i) => <button key={id} disabled={submitting}
-                  onClick={() => pick(board.picks.filter((_, j) => j !== i))}>{board.words[id]}</button>)}
-              </div>
-              <footer>Chạm thẻ đã ghép để gỡ · {board.picks.length}/{board.words.length}
-                <button disabled={!board.picks.length || submitting} onClick={() => pick([])}>Gỡ hết</button>
-              </footer>
-              <div lang="ja" aria-label="Thẻ từ">
-                {board.words.map((word, id) => <button key={id} disabled={submitting || board.picks.includes(id)}
-                  onClick={() => pick([...board.picks, id])}>{word}</button>)}
-              </div>
-            </section>}
+            {!submittedAnswer && tiles && board && <Tiles key={boardKey} {...board} disabled={submitting} pick={pick} />}
             {!submittedAnswer && !tiles && (
               <div className="answer-box">
                 <textarea
