@@ -9,9 +9,10 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 from video_display import clean_field, video_display
-from audio_tracks import media_url
+from audio_tracks import media_url, sound_names, SOUND_FIELD_PATTERN
 from hint_display import hint_blocks
 from storage import connect
+from audio_duration import durations
 
 router = APIRouter()
 PAGE_SIZE = 12
@@ -48,6 +49,46 @@ def source_day(source):
         except ValueError:
             continue
     return ""
+
+
+@router.get("/api/listening")
+def listening():
+    lessons = []
+    with connect() as db:
+        rows = db.execute("""
+            SELECT c.id,n.fields,date(n.id/1000,'unixepoch')
+            FROM cards c JOIN notes n ON n.id=c.nid
+            LEFT JOIN question_trash t ON t.nid=n.id
+            WHERE c.missing=0 AND t.nid IS NULL ORDER BY n.id DESC,c.ord,c.id
+        """)
+        for cid, raw, created in rows:
+            fields = json.loads(raw)
+            tracks = []
+            for key, value in fields.items():
+                tracks.extend(sound_names(value))
+                if re.sub(r"[^a-z]", "", key.lower()) in {"audio", "sound", "audiofile", "soundfile"}:
+                    filename = clean_field(value)
+                    if SOUND_FIELD_PATTERN.fullmatch(filename):
+                        tracks.append(filename)
+            if not tracks:
+                continue
+            source = fields.get("Source", "")
+            label = re.sub(r"\s*\(?\d{1,2}[:h]\d{2}[:m]\d{2}(?:\.\d+)?s?\)?$", "", clean_field(source)).strip()
+            day = source_day(source) or source_day(fields.get("CreatedAt", ""))
+            if not day and created and "2000" <= created < "2100":
+                day = created
+            lessons.append(dict(id=str(cid), source=label, day=day,
+                                tracks=[media_url(name) for name in tracks]))
+    return lessons
+
+
+@router.get("/api/listening/durations")
+def listening_durations():
+    tracks = {url for lesson in listening() for url in lesson["tracks"]}
+    with connect() as db:
+        files = {url: sha for name, sha in db.execute("SELECT name,digest FROM media")
+                 if (url := media_url(name)) in tracks}
+    return durations(files)
 
 
 def csv_cell(value):

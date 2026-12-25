@@ -134,14 +134,15 @@ def install(app):
         elif path not in ("/login", "/healthz", "/panel.js", "/favicon.svg"):
             role = await run_in_threadpool(authorized, req.cookies.get("__Host-kiku", ""))
             if not role:
-                if path in ("/", "/admin", "/history", "/history/", "/learning", "/learning/", "/questions", "/questions/"):
+                if path in ("/", "/admin", "/history", "/history/", "/learning", "/learning/", "/questions", "/questions/", "/listening", "/listening/"):
                     return RedirectResponse("/login", 303)
                 return JSONResponse({}, 401)
             req.state.role = role
             if role == "viewer":
                 if path in ("/", "/learning", "/learning/"):
                     return RedirectResponse("/questions", 303)
-                readable = (path in ("/questions", "/questions/", "/api/questions", "/favicon.svg")
+                readable = (path in ("/questions", "/questions/", "/api/questions", "/favicon.svg",
+                                     "/listening", "/listening/", "/api/listening", "/api/listening/durations")
                             or path.startswith(("/assets/", "/api/media/")))
                 if not ((req.method in ("GET", "HEAD") and readable)
                         or (req.method == "POST" and path == "/logout")):
@@ -391,6 +392,8 @@ def install(app):
     @app.get("/history/")
     @app.get("/questions")
     @app.get("/questions/")
+    @app.get("/listening")
+    @app.get("/listening/")
     @app.get("/learning")
     def learning():
         return FileResponse(assets / "index.html")

@@ -521,6 +521,7 @@ function App() {
           <span>kiku<span className="brand-light">typing</span></span>
         </a>
         <div className="connection-status">
+          <a href="/listening" aria-label="Listening Only">Nghe</a>
           <a href="/questions">Kho câu hỏi</a>
           <span className={`status-dot ${serverConnected ? 'is-online' : ''}`} />
           <a href="/admin">Quản lý</a>
