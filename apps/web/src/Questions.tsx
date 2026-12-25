@@ -19,29 +19,29 @@ const filters = [
 ]
 
 async function api(path: string, post = false) {
-  const res = await fetch(path, post ? {method:'POST', headers:{'X-Kiku':'1'}, body:'{}'} : {})
+  const res = await fetch(path, post ? { method: 'POST', headers: { 'X-Kiku': '1' }, body: '{}' } : {})
   if (res.status === 401) location.assign('/login')
   if (!res.ok) throw Error(res.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : 'Không thể tải dữ liệu. Hãy thử lại.')
   return res.json()
 }
 
-function Sentence({item}: {item: Item}) {
+function Sentence({ item }: { item: Item }) {
   if (!item.lines?.length) return item.title
   return item.lines.map((line, i) => <span key={i}>
-    {i > 0 && <br/>}
-    {line.map(({text, status, reading}, j) =>
+    {i > 0 && <br />}
+    {line.map(({ text, status, reading }, j) =>
       <span key={j} data-status={status} title={labels[status]}>
         {reading ? <ruby>{text}<rt>{reading}</rt></ruby> : text}
       </span>)}
   </span>)
 }
 
-function Word({item, index, word}: {item: Item; index: number; word: string}) {
+function Word({ item, index, word }: { item: Item; index: number; word: string }) {
   const status = item.word_status?.[index] ?? ''
   return <span data-status={status} title={labels[status]}>{word}</span>
 }
 
-function Preview({ item }: {item: Item}) {
+function Preview({ item }: { item: Item }) {
   const [track, setTrack] = useState(0)
   const player = useRef<HTMLAudioElement>(null)
   const [speed, setSpeed] = useState(1)
@@ -52,7 +52,7 @@ function Preview({ item }: {item: Item}) {
     {url && <div className="q-player">
       {item.audio.length > 1 && <select aria-label="Đoạn âm thanh" value={track}
         onChange={e => setTrack(Number(e.target.value))}>
-        {item.audio.map((_, i) => <option key={i} value={i}>Đoạn {i+1}/{item.audio.length}</option>)}
+        {item.audio.map((_, i) => <option key={i} value={i}>Đoạn {i + 1}/{item.audio.length}</option>)}
       </select>}
       <select aria-label="Tốc độ nghe" value={speed} onChange={e => {
         setSpeed(Number(e.target.value))
@@ -68,39 +68,39 @@ function Preview({ item }: {item: Item}) {
       <audio ref={player} controls preload="metadata"
         onLoadedMetadata={e => { e.currentTarget.playbackRate = speed; setFailed(false) }}
         onPlaying={() => setFailed(false)} src={url} onEnded={e => {
-        if (track + 1 < item.audio.length) {
-          setTrack(track+1)
-          e.currentTarget.src = item.audio[track+1]
-          void e.currentTarget.play().catch(()=>{})
-        }
-      }} onError={e => {
-        if (/\.webm$/i.test(e.currentTarget.src)) e.currentTarget.src += '?mp3=true'
-        else setFailed(true)
-      }} />
+          if (track + 1 < item.audio.length) {
+            setTrack(track + 1)
+            e.currentTarget.src = item.audio[track + 1]
+            void e.currentTarget.play().catch(() => { })
+          }
+        }} onError={e => {
+          if (/\.webm$/i.test(e.currentTarget.src)) e.currentTarget.src += '?mp3=true'
+          else setFailed(true)
+        }} />
       {failed && <span role="alert">Không phát được đoạn âm thanh này.</span>}
     </div>}
-    {item.words?.length ? <div className="q-words" lang="ja">{item.words.map((word,i)=><Word key={i} item={item} index={i} word={word}/>)}</div> : item.word && <p lang="ja">{item.word}</p>}
+    {item.words?.length ? <div className="q-words" lang="ja">{item.words.map((word, i) => <Word key={i} item={item} index={i} word={word} />)}</div> : item.word && <p lang="ja">{item.word}</p>}
     {item.hint.length ? <Hint blocks={item.hint} text={item.meaning} /> : <p>{item.meaning}</p>}
   </div>
 }
 
-function Thumbnail({item}: {item: Item}) {
+function Thumbnail({ item }: { item: Item }) {
   const [failed, setFailed] = useState(false)
   const words = item.words?.length ? item.words : item.word ? [item.word] : []
   return <>
     <span className="q-thumb">
       {item.image && !failed
-        ? <img src={item.image} loading="lazy" alt="" onError={()=>setFailed(true)} />
+        ? <img src={item.image} loading="lazy" alt="" onError={() => setFailed(true)} />
         : <ImageOff size={26} aria-label="Không có ảnh" />}
     </span>
     {words.length > 0 && <span className="q-words" lang="ja">
-      {words.slice(0,4).map((word,i)=><Word key={i} item={item} index={i} word={word}/>)}
+      {words.slice(0, 4).map((word, i) => <Word key={i} item={item} index={i} word={word} />)}
       {words.length > 4 && <small>+{words.length - 4}</small>}
     </span>}
   </>
 }
 
-function Detail({item, close}: {item: Item; close: ()=>void}) {
+function Detail({ item, close }: { item: Item; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const node = dialog.current!
@@ -108,19 +108,19 @@ function Detail({item, close}: {item: Item; close: ()=>void}) {
     return () => node.close()
   }, [])
   return <dialog className="q-dialog" ref={dialog} onCancel={close} aria-label="Chi tiết câu hỏi"
-    onClick={e=>{if (e.target === e.currentTarget) close()}}>
+    onClick={e => { if (e.target === e.currentTarget) close() }}>
     <div>
-      <header><strong>Chi tiết câu hỏi</strong><button aria-label="Đóng" onClick={close}><X size={19}/></button></header>
-      <h2 lang="ja"><Sentence item={item}/></h2>
-      <Preview item={item}/>
+      <header><strong>Chi tiết câu hỏi</strong><button aria-label="Đóng" onClick={close}><X size={19} /></button></header>
+      <h2 lang="ja"><Sentence item={item} /></h2>
+      <Preview item={item} />
     </div>
   </dialog>
 }
 
-const csvStatuses = {all: 'Tất cả từ', new: 'Chưa biết', learning: 'Đang học', remembered: 'Đã biết'}
-const csvFields = {word: 'Từ', status: 'Trạng thái', meaning: 'Nghĩa', day: 'Ngày nguồn', sentence: 'Câu', source: 'Nguồn'}
+const csvStatuses = { all: 'Tất cả từ', new: 'Chưa biết', learning: 'Đang học', remembered: 'Đã biết' }
+const csvFields = { word: 'Từ', status: 'Trạng thái', meaning: 'Nghĩa', day: 'Ngày nguồn', sentence: 'Câu', source: 'Nguồn' }
 
-function VocabularyExport({deck}: {deck: string}) {
+function VocabularyExport({ deck }: { deck: string }) {
   const [statuses, setStatuses] = useState<string[]>(['all'])
   const [fields, setFields] = useState(Object.keys(csvFields))
   const [period, setPeriod] = useState('')
@@ -138,7 +138,7 @@ function VocabularyExport({deck}: {deck: string}) {
       setBusy(true)
       setError('')
       try {
-        const params = new URLSearchParams({deck, period: date})
+        const params = new URLSearchParams({ deck, period: date })
         statuses.forEach(value => params.append('status', value))
         fields.forEach(value => params.append('fields', value))
         const res = await fetch('/api/vocabulary.csv?' + params)
@@ -168,13 +168,13 @@ function VocabularyExport({deck}: {deck: string}) {
             if (key === 'all') setStatuses(['all'])
             else if (e.target.checked) setStatuses([...others, key])
             else setStatuses(others.length ? others : ['all'])
-          }}/>{label}</label>)}
+          }} />{label}</label>)}
       </fieldset>
       <fieldset>
         <legend>Cột xuất CSV</legend>
         {Object.entries(csvFields).map(([key, label]) =>
           <label key={key}><input type="checkbox" checked={fields.includes(key)}
-            onChange={e => setFields(e.target.checked ? [...fields, key] : fields.filter(value => value !== key))}/>{label}</label>)}
+            onChange={e => setFields(e.target.checked ? [...fields, key] : fields.filter(value => value !== key))} />{label}</label>)}
         {!fields.length && <span role="alert">Chọn ít nhất một cột.</span>}
       </fieldset>
       <select aria-label="Khoảng thời gian" value={period} onChange={e => setPeriod(e.target.value)}>
@@ -188,14 +188,14 @@ function VocabularyExport({deck}: {deck: string}) {
 }
 
 export default function Questions() {
-  const [grid,setGrid] = useState(()=>{
+  const [grid, setGrid] = useState(() => {
     try { return localStorage.getItem('kiku.questions.view') !== 'list' }
     catch { return true }
   })
   function layout(value: boolean) {
     setOpen('')
     setGrid(value)
-    try { localStorage.setItem('kiku.questions.view',value ? 'grid' : 'list') }
+    try { localStorage.setItem('kiku.questions.view', value ? 'grid' : 'list') }
     catch { /* Private browsing can disable storage. */ }
   }
   const [mode, setMode] = useState(new URLSearchParams(location.search).get('mode') === 'review' ? 'review' : 'newest')
@@ -209,7 +209,7 @@ export default function Questions() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const trash = mode === 'trash'
-  const params = new URLSearchParams({mode,deck,q:query,page:String(page)}).toString()
+  const params = new URLSearchParams({ mode, deck, q: query, page: String(page) }).toString()
 
   useEffect(() => {
     let active = true
@@ -222,8 +222,8 @@ export default function Questions() {
         }
       }).catch(e => { if (active) setError(e.message) })
     }, 180)
-    return () => {active = false; clearTimeout(timer)}
-  }, [params,refresh])
+    return () => { active = false; clearTimeout(timer) }
+  }, [params, refresh])
 
   function reset(next = 1) {
     setOpen('')
@@ -250,36 +250,37 @@ export default function Questions() {
     <header className="topbar">
       <a href="/questions" className="brand"><span className="brand-mark">菊</span><span>kiku<span className="brand-light">typing</span></span></a>
       <nav>
+        <a href="/listening">Nghe</a>
         {result?.admin && <><a href="/learning">Luyện tập</a><a href="/admin">Quản lý</a></>}
-        <button aria-label="Đăng xuất" title="Đăng xuất" onClick={()=>api('/logout',true).then(()=>location.assign('/login')).catch(e=>setError(e.message))}><LogOut size={17}/></button>
+        <button aria-label="Đăng xuất" title="Đăng xuất" onClick={() => api('/logout', true).then(() => location.assign('/login')).catch(e => setError(e.message))}><LogOut size={17} /></button>
       </nav>
     </header>
     <section className="q-wrap">
       <div className="q-title"><h1>Kho câu hỏi</h1>{result && <span>{result.admin ? 'Quản trị viên' : 'Chỉ xem'}</span>}</div>
       <div className="q-tools">
-        <label><Search size={17}/><input type="search" maxLength={150} placeholder="Tìm câu, từ vựng hoặc gợi ý" aria-label="Tìm câu" value={query} onChange={e=>{setQuery(e.target.value);reset()}} /></label>
-        <select aria-label="Bộ thẻ" value={deck} onChange={e=>{setDeck(e.target.value);reset()}}>
+        <label><Search size={17} /><input type="search" maxLength={150} placeholder="Tìm câu, từ vựng hoặc gợi ý" aria-label="Tìm câu" value={query} onChange={e => { setQuery(e.target.value); reset() }} /></label>
+        <select aria-label="Bộ thẻ" value={deck} onChange={e => { setDeck(e.target.value); reset() }}>
           <option value="">Tất cả bộ thẻ</option>
-          {Array.from(new Set([...(result?.decks ?? []), ...(deck ? [deck] : [])])).map(d=><option key={d}>{d}</option>)}
+          {Array.from(new Set([...(result?.decks ?? []), ...(deck ? [deck] : [])])).map(d => <option key={d}>{d}</option>)}
         </select>
       </div>
       {result?.admin && <VocabularyExport deck={deck} />}
       <div className="q-tabs">
-        {filters.filter(([key])=>key!=='trash' || result?.admin).map(([key,label])=>
-          <button key={key} aria-pressed={mode===key} onClick={()=>{
+        {filters.filter(([key]) => key !== 'trash' || result?.admin).map(([key, label]) =>
+          <button key={key} aria-pressed={mode === key} onClick={() => {
             if (key === mode) return
-            if ((key==='trash') !== trash) setDeck('')
-            setMode(key);reset()
+            if ((key === 'trash') !== trash) setDeck('')
+            setMode(key); reset()
           }}>{label}</button>)}
       </div>
       <div className="q-legend subtitle-key" aria-label="Trạng thái từ vựng">
-        {Object.entries(labels).map(([status,label])=><span key={status} data-status={status}>{label}</span>)}
+        {Object.entries(labels).map(([status, label]) => <span key={status} data-status={status}>{label}</span>)}
       </div>
       <div className="q-layout">
         <p className="q-count">{!loading && result ? result.total + ' câu' : ''}</p>
         <div role="group" aria-label="Kiểu hiển thị">
-          <button aria-pressed={grid} onClick={()=>layout(true)}><LayoutGrid size={16}/>Lưới</button>
-          <button aria-pressed={!grid} onClick={()=>layout(false)}><List size={17}/>Danh sách</button>
+          <button aria-pressed={grid} onClick={() => layout(true)}><LayoutGrid size={16} />Lưới</button>
+          <button aria-pressed={!grid} onClick={() => layout(false)}><List size={17} />Danh sách</button>
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -288,29 +289,29 @@ export default function Questions() {
         {trash && <p className="q-count">Khôi phục để đưa câu trở lại bộ thẻ</p>}
         {!result.total && <p className="q-empty">Không có câu nào phù hợp.</p>}
         <div className={grid ? 'q-grid' : 'q-list'}>
-        {result.items.map(item => <article key={item.id}>
-          <div className="q-row">
-            <button className="q-expand" aria-expanded={open===item.id} onClick={()=>setOpen(open===item.id?'':item.id)}>
-              {grid && <Thumbnail item={item}/>}
-              <span className="q-meta">
-                <span data-state={String(item.correct)}>{item.correct===null?'Chưa học':item.correct?'Đúng':'Sai'}</span>
-                {item.last && <time>Lần cuối · {new Date(item.last+'Z').toLocaleDateString('vi-VN')}</time>}
-                {item.audio.length>0 && <span>{item.audio.length} audio</span>}
-              </span>
-              <span className="q-sentence" lang="ja"><Sentence item={item}/></span>
-              {!grid && <ChevronDown size={17}/>}
-            </button>
-            {result.admin && <button className="q-action" aria-label={trash?'Khôi phục':'Xóa'} title={trash?'Khôi phục':'Xóa'} disabled={busy} onClick={()=>change(item)}>
-              {trash?<RotateCcw size={17}/>:<Trash2 size={17}/>}
-            </button>}
-          </div>
-          {open===item.id && (grid ? <Detail item={item} close={()=>setOpen('')}/> : <Preview item={item}/>)}
-        </article>)}
+          {result.items.map(item => <article key={item.id}>
+            <div className="q-row">
+              <button className="q-expand" aria-expanded={open === item.id} onClick={() => setOpen(open === item.id ? '' : item.id)}>
+                {grid && <Thumbnail item={item} />}
+                <span className="q-meta">
+                  <span data-state={String(item.correct)}>{item.correct === null ? 'Chưa học' : item.correct ? 'Đúng' : 'Sai'}</span>
+                  {item.last && <time>Lần cuối · {new Date(item.last + 'Z').toLocaleDateString('vi-VN')}</time>}
+                  {item.audio.length > 0 && <span>{item.audio.length} audio</span>}
+                </span>
+                <span className="q-sentence" lang="ja"><Sentence item={item} /></span>
+                {!grid && <ChevronDown size={17} />}
+              </button>
+              {result.admin && <button className="q-action" aria-label={trash ? 'Khôi phục' : 'Xóa'} title={trash ? 'Khôi phục' : 'Xóa'} disabled={busy} onClick={() => change(item)}>
+                {trash ? <RotateCcw size={17} /> : <Trash2 size={17} />}
+              </button>}
+            </div>
+            {open === item.id && (grid ? <Detail item={item} close={() => setOpen('')} /> : <Preview item={item} />)}
+          </article>)}
         </div>
-        {result.total>result.size && <nav className="q-pages">
-          <button disabled={result.page<=1} onClick={()=>reset(result.page-1)}>← Trước</button>
-          {result.page} / {Math.ceil(result.total/result.size)}
-          <button disabled={result.page*result.size>=result.total} onClick={()=>reset(result.page+1)}>Sau →</button>
+        {result.total > result.size && <nav className="q-pages">
+          <button disabled={result.page <= 1} onClick={() => reset(result.page - 1)}>← Trước</button>
+          {result.page} / {Math.ceil(result.total / result.size)}
+          <button disabled={result.page * result.size >= result.total} onClick={() => reset(result.page + 1)}>Sau →</button>
         </nav>}
       </>}
     </section>
