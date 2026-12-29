@@ -211,7 +211,7 @@ def questions(request: Request, deck: str = "", q: str = Query("", max_length=15
                 id=str(nid), title=card.get("sentence") or card.get("expression") or
                 clean_field(values.get("Sentence") or values.get("Front", "")) or str(nid),
                 word=clean_field(values.get("Word", "")), meaning=meaning,
-                hint=hint_blocks(note, meaning, clean_field), image=video_image_url(note),
+                hint=hint_blocks(note), image=video_image_url(note),
                 audio=[media_url(n) for n in card.get("audio_names", [])],
                 correct=None if correct is None else bool(correct), last=at,
             ))

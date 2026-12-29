@@ -98,14 +98,37 @@ class SubtitleParser(HTMLParser):
                 self.lines[-1].append(Segment(text=text, status=self.styles[-1]))
 
 
+LABEL = re.compile(r"^\s*(?:（([^（）]+)）|\(([^()]+)\))\s*")
+
+
+def subtitle_lines(raw):
+    parser = SubtitleParser()
+    parser.feed(MEDIA_PATTERN.sub("", raw or ""))
+    parser.close()
+    lines, labels = [], set()
+    for line in parser.lines:
+        text = "".join(part.text for part in line)
+        # A speaker label can span several styled or ruby segments.
+        while match := LABEL.match(text):
+            labels.add((match[1] or match[2]).strip())
+            skip = match.end()
+            text = text[skip:]
+            while line and skip >= len(line[0].text):
+                skip -= len(line.pop(0).text)
+            if skip:
+                line[0].text = line[0].text[skip:]
+        if text.strip():
+            lines.append(line)
+    return lines, labels
+
+
 def video_display(note, clean_field):
     if note.get("modelName") != "VideoBasic":
         return None
     fields = note["fields"]
-    parser = SubtitleParser()
-    parser.feed(fields["Sentence"]["value"])
-    parser.close()
-    lines = [line for line in parser.lines if line]
+    lines, labels = subtitle_lines(fields["Sentence"]["value"])
+    dialogue = "".join(part.text for line in lines for part in line)
+    excluded = {label for label in labels if label not in dialogue}
     words = {}
     raw = fields.get("UnknownWords", {}).get("value", "")
     for entry in re.split(r"<hr\b[^>]*>", raw, flags=re.I):
@@ -114,7 +137,7 @@ def video_display(note, clean_field):
             word = clean_field(heading[1])
             definition = "\n".join(filter(None, map(clean_field, re.split(
                 r"<br\s*/?>|</div>", entry[heading.end():], flags=re.I))))
-            if word:
+            if word and word.split("【")[0] not in excluded:
                 words[word.split("【")[0]] = Vocabulary(word=word, definition=definition)
     for line in lines:
         for part in line:
@@ -124,6 +147,6 @@ def video_display(note, clean_field):
     terms = dict.fromkeys(words)
     for entry in re.split(r"<br\s*/?>|\r?\n|</div>", fields.get("Word", {}).get("value", ""), flags=re.I):
         term = clean_field(entry).split("【")[0].strip()
-        if term:
+        if term and term not in excluded:
             terms[term] = None
     return VideoDisplay(lines=lines, words=list(words.values()), terms=list(terms))

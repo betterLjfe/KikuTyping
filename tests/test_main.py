@@ -26,6 +26,21 @@ from video_display import video_display
 
 
 class CardFieldTests(unittest.TestCase):
+    def test_subtitle_labels_are_not_dialogue(self):
+        note = {"modelName": "VideoBasic", "fields": {
+            "Sentence": {"value": "[sound:clip.mp3]（<span data-status='new'>蓮水</span>）<br>"
+                         "(東京) <ruby>雨<rt>あめ</rt></ruby>だ（多分）"},
+            "UnknownWords": {"value": "<strong>蓮水</strong>"},
+            "Audio": {"value": "[sound:clip.mp3]"},
+        }}
+        self.assertEqual(extract_card_fields(note)["expression"], "雨だ（多分）")
+        display = video_display(note, clean_field)
+        self.assertEqual(len(display.lines), 1)
+        self.assertEqual(display.lines[0][0].reading, "あめ")
+        self.assertEqual(display.words, [])
+        note["fields"]["Sentence"]["value"] = "（蓮水）"
+        self.assertIsNone(extract_card_fields(note))
+
     def test_ignored_is_distinct_from_unmarked_and_underline(self):
         display = video_display({"modelName":"VideoBasic","fields":{"Sentence":{"value":
             '<span data-status="ignored">私</span>は<span style="text-decoration:underline">猫</span>'

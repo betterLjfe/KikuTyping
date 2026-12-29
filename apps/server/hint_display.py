@@ -91,11 +91,11 @@ class HintParser(HTMLParser):
                 self.only_bold = False
 
 
-def hint_blocks(note, meaning, clean_field):
-    if note.get("modelName") != "VideoBasic" or not meaning:
+def hint_blocks(note):
+    if note.get("modelName") != "VideoBasic":
         return []
     raw = note["fields"].get("Hint", {}).get("value", "")
-    if not raw or clean_field(raw) != meaning:
+    if not raw:
         return []
     parser = HintParser()
     parser.feed(re.sub(r"\[sound:[^\]]+\]", "", raw, flags=re.I))

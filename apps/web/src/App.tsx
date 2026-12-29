@@ -209,19 +209,28 @@ function shuffledWords(card: Card) {
   const terms = [...new Set([...(card.display?.terms ?? []), ...marked].map(sentenceText).filter(Boolean))]
     .sort((a, b) => b.length - a.length)
   const target = sentenceText(card.expression)
-  let words: string[] = []
-  let start = 0
-  for (let i = 0; i < target.length;) {
-    const term = terms.find(word => target.startsWith(word, i))
-    if (!term) {
-      i++
-      continue
+  function tokenize(line: string) {
+    const words: string[] = []
+    let start = 0
+    for (let i = 0; i < line.length;) {
+      const term = terms.find(word => line.startsWith(word, i))
+      if (!term) {
+        i++
+        continue
+      }
+      words.push(...split(line.slice(start, i)), term)
+      i += term.length
+      start = i
     }
-    words.push(...split(target.slice(start, i)), term)
-    i += term.length
-    start = i
+    words.push(...split(line.slice(start)))
+    return words
   }
-  words.push(...split(target.slice(start)))
+
+  const displayLines = card.display?.lines.map(line => line.map(part => part.text).join(''))
+  const lines = displayLines && sentenceText(displayLines.join('')) === target
+    ? displayLines : card.expression.split(/\r?\n/)
+  const rows = lines.map(sentenceText).filter(Boolean).map(tokenize)
+  let words = rows.flat()
   if (words.length < 2) words = split(card.expression)
   if (words.length < 2) words = Array.from(target)
   for (let i = words.length - 1; i > 0; i--) {
@@ -229,12 +238,12 @@ function shuffledWords(card: Card) {
     ;[words[i], words[j]] = [words[j], words[i]]
   }
   if (words.length > 1 && words.join('') === target) words.push(words.shift()!)
-  return words
+  return { words, rowSizes: rows.length > 1 ? rows.map(row => row.length) : [words.length] }
 }
 
 function App() {
   const [assemble, setAssemble] = useState(false)
-  const [boards, setBoards] = useState<Record<string, { words: string[], picks: number[] }>>({})
+  const [boards, setBoards] = useState<Record<string, { words: string[], rowSizes: number[], picks: number[] }>>({})
   const [resume,setResume] = useState<PracticeSession | null>(null)
   useEffect(() => {
     request<PracticeSession | null>('/api/resume').then(setResume).catch(() => {})
@@ -319,7 +328,7 @@ function App() {
     setBoards(prev => ({ ...prev, [boardKey]: { ...board, picks } }))
   }
   if (tiles && activeCard && !board) {
-    setBoards({ ...boards, [boardKey]: { words: shuffledWords(activeCard), picks: [] } })
+    setBoards({ ...boards, [boardKey]: { ...shuffledWords(activeCard), picks: [] } })
   }
   const lastAttempt = answers[sessionIndex] ?? null
   const submittedAnswer = retrying ? null : lastAttempt
@@ -788,9 +797,10 @@ function App() {
                       lines: [[{ text: submittedAnswer.expected, status: '', reading: '' }]], words: [],
                     }} />
                   {activeCard.reading && <p>{activeCard.reading}</p>}
-                  {activeCard.meaning && (activeCard.hint?.length || /[①-⑳]/u.test(activeCard.meaning)
-                    ? <Hint key={activeCard.note_id} blocks={activeCard.hint} text={activeCard.meaning} />
-                    : <p>{activeCard.meaning}</p>)}
+                  {activeCard.meaning && (!!activeCard.hint?.length || !/[①-⑳]/u.test(activeCard.meaning)) &&
+                    <p>{activeCard.meaning}</p>}
+                  {(!!activeCard.hint?.length || /[①-⑳]/u.test(activeCard.meaning)) &&
+                    <Hint key={activeCard.note_id} blocks={activeCard.hint} text={activeCard.meaning} />}
                   {activeCard.sentence && activeCard.sentence !== submittedAnswer.expected && <p>{activeCard.sentence}</p>}
                 </div>}
                 <button ref={nextButtonRef} type="button" className="next-button" onClick={advance}>

@@ -80,7 +80,8 @@ function Preview({ item }: { item: Item }) {
       {failed && <span role="alert">Không phát được đoạn âm thanh này.</span>}
     </div>}
     {item.words?.length ? <div className="q-words" lang="ja">{item.words.map((word, i) => <Word key={i} item={item} index={i} word={word} />)}</div> : item.word && <p lang="ja">{item.word}</p>}
-    {item.hint.length ? <Hint blocks={item.hint} text={item.meaning} /> : <p>{item.meaning}</p>}
+    {item.meaning && <p>{item.meaning}</p>}
+    {!!item.hint.length && <Hint key={item.id} blocks={item.hint} text={item.meaning} />}
   </div>
 }
 
