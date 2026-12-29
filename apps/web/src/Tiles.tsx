@@ -2,6 +2,7 @@
 
 type Props = {
   words: string[]
+  rowSizes: number[]
   picks: number[]
   disabled: boolean
   pick: (ids: number[]) => void
@@ -31,7 +32,7 @@ function dropTarget(section: HTMLElement, x: number, y: number): Target {
   return gap
 }
 
-export function Tiles({ words, picks, disabled, pick }: Props) {
+export function Tiles({ words, rowSizes, picks, disabled, pick }: Props) {
   const start = useRef<{ pointer: number, id: number, x: number, y: number } | null>(null)
   const dragged = useRef(false)
   const [preview, setPreview] = useState<{ id: number, x: number, y: number, target: Target } | null>(null)
@@ -69,6 +70,21 @@ export function Tiles({ words, picks, disabled, pick }: Props) {
     setPreview(null)
   }
 
+  function renderRows(buttons: React.ReactElement[]) {
+    let offset = 0
+    return rowSizes.map((size, index) => {
+      const row = buttons.slice(offset, offset + size)
+      const sample = words.slice(offset, offset + size)
+      offset += size
+      return <span className="tile-row" key={index}>
+        <span className="tile-measure" aria-hidden="true">
+          {sample.map((word, i) => <span key={i}>{word}</span>)}
+        </span>
+        <span>{row}</span>
+      </span>
+    })
+  }
+
   const gap = preview?.target
   return <section className="tiles" onPointerMove={track}
     onPointerUp={event => { track(event); finish(event) }}
@@ -82,10 +98,10 @@ export function Tiles({ words, picks, disabled, pick }: Props) {
     <div lang="ja" data-zone="answer" aria-label="Câu đã ghép" aria-live="polite"
       className={typeof gap === 'number' ? 'drop-zone' : ''}>
       {!picks.length && <small lang="vi">Chạm hoặc kéo thẻ vào đây để ghép câu</small>}
-      {picks.map((id, i) => <button key={id} disabled={disabled}
+      {renderRows(picks.map((id, i) => <button key={id} disabled={disabled}
         className={gap === i ? 'insert-before' : gap === i + 1 && gap === picks.length ? 'insert-after' : ''}
         onPointerDown={event => begin(event, id)}
-        onClick={() => pick(picks.filter(value => value !== id))}>{words[id]}</button>)}
+        onClick={() => pick(picks.filter(value => value !== id))}>{words[id]}</button>))}
     </div>
     <footer>Kéo để đổi vị trí · Chạm để gỡ · {picks.length}/{words.length}
       <button disabled={!picks.length || disabled} onClick={() => pick([])}>Gỡ hết</button>

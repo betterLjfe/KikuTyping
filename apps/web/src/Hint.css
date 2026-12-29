@@ -9,14 +9,14 @@
   font: 15px/1.65 var(--sans);
   --inset: clamp(14px, 3vw, 24px);
 }
-.hint h3, .hint summary, .hint h4 {
+.hint summary, .hint h4 {
   display: flex;
   align-items: center;
   gap: 10px;
   color: #214e3c;
   font-weight: 650;
 }
-.hint h3 {
+.hint > summary:first-child {
   background: #f2f8f4;
   padding: 12px var(--inset);
   font-size: 14px;
@@ -34,7 +34,7 @@
 .hint summary:focus-visible { outline: 2px solid #61957a; outline-offset: -3px; }
 .hint summary svg { flex-shrink: 0; }
 .hint-chevron { margin-left: auto; color: #638373; }
-.hint details[open] .hint-chevron { transform: rotate(180deg); }
+.hint[open] > summary .hint-chevron, .hint details[open] .hint-chevron { transform: rotate(180deg); }
 .hint-number {
   background: #e6f3ea;
   color: #216647;

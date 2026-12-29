@@ -81,8 +81,8 @@ function Content({ items }: { items: HintBlock[] }) {
 
 export function Hint({ blocks, text }: { blocks?: HintBlock[] | null; text: string }) {
   const groups = sections(blocks ?? [], text)
-  return <section className="hint" aria-label="Gợi ý">
-    <h3><BookOpen size={17} /> Gợi ý</h3>
+  return <details className="hint">
+    <summary><BookOpen size={17} /> Gợi ý<ChevronDown size={16} className="hint-chevron" /></summary>
     {groups.map(({ title, number, content }, index) => {
       const context = nuance.test(title)
       const [, term, reading] = title.match(/^(.+?)（([^（）]+)）$/u) ?? []
@@ -97,5 +97,5 @@ export function Hint({ blocks, text }: { blocks?: HintBlock[] | null; text: stri
         {body}
       </details> : <h4 key={index}>{label}</h4>
     })}
-  </section>
+  </details>
 }

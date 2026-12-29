@@ -4,7 +4,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 dist = Path(__file__).resolve().parents[1] / "apps/web/dist"
-card = dict(note_id="1", expression="猫と犬と鳥", reading="", meaning="", sentence="")
+card = dict(note_id="1", expression="猫と犬と鳥", reading="", meaning="", sentence="",
+            display=dict(lines=[[dict(text=text)] for text in ("猫と", "犬と鳥")], words=[]))
 
 
 def serve(route):
@@ -30,6 +31,8 @@ with sync_playwright() as p:
     picked = answer.locator("button")
     cat = bank.get_by_text("猫", exact=True)
     dog = bank.get_by_text("犬", exact=True)
+    assert bank.locator(":scope > button").count() == 5
+    bank_top = bank.bounding_box()["y"]
     cat.drag_to(answer)
     dog.click()
     assert picked.all_text_contents() == ["猫", "犬"]
@@ -50,6 +53,10 @@ with sync_playwright() as p:
     bank.get_by_text("と", exact=True).first.click()
     bank.get_by_text("と", exact=True).last.click()
     assert picked.all_text_contents() == ["猫", "と", "と"]
+    assert picked.nth(0).bounding_box()["y"] == picked.nth(1).bounding_box()["y"]
+    assert picked.nth(2).bounding_box()["y"] > picked.nth(1).bounding_box()["y"]
+    assert bank.bounding_box()["y"] == bank_top
     page.get_by_role("button", name="Gỡ hết").click()
+    assert bank.bounding_box()["y"] == bank_top
     assert picked.count() == 0
     browser.close()

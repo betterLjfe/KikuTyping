@@ -17,7 +17,7 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueCon
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 from audio_tracks import SOUND_FIELD_PATTERN, media_url, sound_names
 from hint_display import HintBlock, hint_blocks
-from video_display import VideoDisplay, video_display, clean_field
+from video_display import VideoDisplay, video_display, clean_field, subtitle_lines
 
 
 SESSION_SIZE = 20
@@ -153,9 +153,15 @@ def extract_card_fields(note: dict) -> dict | None:
     sentence = pick("Sentence", "Example Sentence", "Japanese Sentence", "Example")
 
     if note.get("modelName") == "VideoBasic":
+        if "Sentence" in fields and ("（" in sentence or "(" in sentence):
+            lines, labels = subtitle_lines(fields["Sentence"]["value"])
+            if labels:
+                dialogue = " ".join("".join(part.text for part in line) for line in lines)
+                sentence = " ".join(dialogue.split())
         expression = sentence
         reading = ""
-        meaning = meaning or pick("Hint")
+        if meaning == pick("Hint"):
+            meaning = ""
         if not sentence:
             return None
     elif not expression or not reading:
@@ -274,7 +280,7 @@ def create_session(payload: CreateSessionRequest, db: Session = Depends(get_db))
                 "audio_url": audio_urls[0] if audio_urls else None,
                 "audio_urls": audio_urls,
                 "image_url": video_image_url(note),
-                "hint": hint_blocks(note, extracted["meaning"], clean_field),
+                "hint": hint_blocks(note),
                 "display": video_display(note, clean_field),
             })
             if len(selected_cards) == payload.limit:
